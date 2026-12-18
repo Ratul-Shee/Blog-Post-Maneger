@@ -6,14 +6,16 @@ const DEFAULT_MONGODB_URI =
 let cachedPromise = null;
 
 const connectDB = async () => {
-  if (mongoose.connection.readyState >= 1) {
+  if (mongoose.connection.readyState === 1) {
     return mongoose.connection;
   }
 
   if (!cachedPromise) {
     const mongoURI = process.env.MONGODB_URI || DEFAULT_MONGODB_URI;
     cachedPromise = mongoose
-      .connect(mongoURI)
+      .connect(mongoURI, {
+        serverSelectionTimeoutMS: 10000,
+      })
       .then((conn) => {
         console.log(`MongoDB Connected: ${conn.connection.host}`);
         return conn;

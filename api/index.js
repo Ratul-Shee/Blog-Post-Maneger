@@ -13,7 +13,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use(async (req, res, next) => {
-  if (mongoose.connection.readyState < 1) {
+  if (mongoose.connection.readyState !== 1) {
     try {
       await connectDB();
     } catch (err) {
