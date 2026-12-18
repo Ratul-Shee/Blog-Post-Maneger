@@ -6,8 +6,9 @@ function PostList({
   loading,
   searchTerm,
   setSearchTerm,
+  currentUser,
   onEdit,
-  onDelete,
+  onRequestDelete,
   onRefresh,
 }) {
   const filteredPosts = posts.filter((post) => {
@@ -83,7 +84,12 @@ function PostList({
       <div className="row g-3">
         {filteredPosts.map((post) => (
           <div key={post._id} className="col-12 col-md-6">
-            <PostItem post={post} onEdit={onEdit} onDelete={onDelete} />
+            <PostItem
+              post={post}
+              currentUser={currentUser}
+              onEdit={onEdit}
+              onRequestDelete={onRequestDelete}
+            />
           </div>
         ))}
       </div>

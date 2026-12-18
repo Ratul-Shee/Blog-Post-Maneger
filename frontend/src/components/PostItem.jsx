@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 
-function PostItem({ post, onEdit, onDelete }) {
+function PostItem({ post, currentUser, onEdit, onRequestDelete }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (!post) return null;
 
   const contentText = post.content || '';
   const isLongContent = contentText.length > 130;
+  const canManage = Boolean(currentUser && (!post.user || post.user === currentUser.id));
 
   const formatDisplayDate = (dateStr) => {
     if (!dateStr) return '';
@@ -33,13 +34,6 @@ function PostItem({ post, onEdit, onDelete }) {
     }
   };
 
-  const handleDeleteClick = () => {
-    const isConfirmed = window.confirm(`Are you sure you want to delete "${post.title}"?`);
-    if (isConfirmed) {
-      onDelete(post._id);
-    }
-  };
-
   return (
     <article className="simple-card post-card p-3 d-flex flex-column h-100 w-100">
       <div className="flex-grow-1 p-2" style={{ minWidth: 0 }}>
@@ -47,7 +41,7 @@ function PostItem({ post, onEdit, onDelete }) {
           {post.title || 'Untitled Post'}
         </h5>
 
-        <div className="post-meta d-flex align-items-center gap-2 mb-3">
+        <div className="post-meta d-flex flex-wrap align-items-center gap-2 mb-3">
           <span className="d-inline-flex align-items-center gap-1">
             <i className="bi bi-person text-secondary"></i>
             <strong className="text-dark">{post.author || 'Anonymous'}</strong>
@@ -89,30 +83,32 @@ function PostItem({ post, onEdit, onDelete }) {
         )}
       </div>
 
-      <div className="pt-2 px-2 pb-1 border-top d-flex justify-content-end gap-2 mt-auto">
-        <button
-          type="button"
-          className="btn-icon-simple"
-          onClick={() => {
-            onEdit(post);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          title="Edit Post"
-          aria-label="Edit post"
-        >
-          <i className="bi bi-pencil"></i>
-        </button>
+      {canManage && (
+        <div className="pt-2 px-2 pb-1 border-top d-flex justify-content-end gap-2 mt-auto">
+          <button
+            type="button"
+            className="btn-icon-simple"
+            onClick={() => {
+              onEdit(post);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            title="Edit Post"
+            aria-label="Edit post"
+          >
+            <i className="bi bi-pencil"></i>
+          </button>
 
-        <button
-          type="button"
-          className="btn-icon-simple btn-delete"
-          onClick={handleDeleteClick}
-          title="Delete Post"
-          aria-label="Delete post"
-        >
-          <i className="bi bi-trash3"></i>
-        </button>
-      </div>
+          <button
+            type="button"
+            className="btn-icon-simple btn-delete"
+            onClick={() => onRequestDelete(post)}
+            title="Delete Post"
+            aria-label="Delete post"
+          >
+            <i className="bi bi-trash3"></i>
+          </button>
+        </div>
+      )}
     </article>
   );
 }

@@ -29,6 +29,11 @@ const postSchema = new mongoose.Schema(
       type: String,
       default: getSystemDate,
     },
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: false,
+    },
   },
   {
     timestamps: true,

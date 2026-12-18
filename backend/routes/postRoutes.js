@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
 const Post = require('../models/Post');
+const { protect } = require('../middleware/authMiddleware');
 
 const getSystemDate = () => {
   const now = new Date();
@@ -55,16 +56,16 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', protect, async (req, res) => {
   try {
     const { title, author, content, publishedDate } = req.body;
+    const resolvedAuthor = (author && author.toString().trim()) || req.user.name;
 
     if (
       !title ||
-      !author ||
+      !resolvedAuthor ||
       !content ||
       !title.toString().trim() ||
-      !author.toString().trim() ||
       !content.toString().trim()
     ) {
       return res.status(400).json({ message: 'Title, Author, and Content are required fields' });
@@ -72,9 +73,10 @@ router.post('/', async (req, res) => {
 
     const newPost = new Post({
       title: title.toString().trim(),
-      author: author.toString().trim(),
+      author: resolvedAuthor,
       content: content.toString().trim(),
       publishedDate: publishedDate || getSystemDate(),
+      user: req.user._id,
     });
 
     const savedPost = await newPost.save();
@@ -84,10 +86,19 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', protect, async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(404).json({ message: 'Post not found' });
+    }
+
+    const existingPost = await Post.findById(req.params.id);
+    if (!existingPost) {
+      return res.status(404).json({ message: 'Post not found' });
+    }
+
+    if (existingPost.user && existingPost.user.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'You are not authorized to edit this post' });
     }
 
     const { title, author, content, publishedDate } = req.body;
@@ -114,27 +125,28 @@ router.put('/:id', async (req, res) => {
       { new: true, runValidators: true }
     );
 
-    if (!updatedPost) {
-      return res.status(404).json({ message: 'Post not found' });
-    }
-
     res.status(200).json(updatedPost);
   } catch (error) {
     res.status(400).json({ message: 'Error updating post', error: error.message });
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', protect, async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(404).json({ message: 'Post not found' });
     }
 
-    const deletedPost = await Post.findByIdAndDelete(req.params.id);
-
-    if (!deletedPost) {
+    const existingPost = await Post.findById(req.params.id);
+    if (!existingPost) {
       return res.status(404).json({ message: 'Post not found' });
     }
+
+    if (existingPost.user && existingPost.user.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'You are not authorized to delete this post' });
+    }
+
+    await Post.findByIdAndDelete(req.params.id);
 
     res.status(200).json({ message: 'Post deleted successfully', id: req.params.id });
   } catch (error) {

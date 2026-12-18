@@ -8,11 +8,12 @@ const getSystemDate = () => {
   return `${year}-${month}-${day}`;
 };
 
-function PostForm({ onSubmit, editingPost, onCancelEdit, isSubmitting }) {
+function PostForm({ onSubmit, editingPost, onCancelEdit, isSubmitting, user, onOpenAuth }) {
   const [title, setTitle] = useState('');
-  const [author, setAuthor] = useState('');
+  const [author, setAuthor] = useState(user?.name || '');
   const [publishedDate, setPublishedDate] = useState(getSystemDate());
   const [content, setContent] = useState('');
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     if (editingPost) {
@@ -24,23 +25,62 @@ function PostForm({ onSubmit, editingPost, onCancelEdit, isSubmitting }) {
           : getSystemDate()
       );
       setContent(editingPost.content || '');
+      setFormError('');
     } else {
-      resetForm();
+      setTitle('');
+      setAuthor(user?.name || '');
+      setPublishedDate(getSystemDate());
+      setContent('');
+      setFormError('');
     }
-  }, [editingPost]);
+  }, [editingPost, user]);
 
   const resetForm = () => {
     setTitle('');
-    setAuthor('');
+    setAuthor(user?.name || '');
     setPublishedDate(getSystemDate());
     setContent('');
+    setFormError('');
   };
+
+  if (!user) {
+    return (
+      <div className="simple-card p-4 text-center auth-cta-card">
+        <div className="auth-cta-icon mx-auto mb-3">
+          <i className="bi bi-pencil-square"></i>
+        </div>
+        <h5 className="fw-bold text-dark mb-2">Start Publishing</h5>
+        <p className="text-muted small mb-4">
+          Sign in or create a free account to publish new articles, edit your posts, and manage your workspace.
+        </p>
+        <div className="d-grid gap-2">
+          <button
+            type="button"
+            className="btn-primary-simple w-100"
+            onClick={() => onOpenAuth('login')}
+          >
+            <i className="bi bi-box-arrow-in-right"></i>
+            <span>Sign In to Publish</span>
+          </button>
+          <button
+            type="button"
+            className="btn-secondary-simple w-100"
+            onClick={() => onOpenAuth('register')}
+          >
+            <i className="bi bi-person-plus"></i>
+            <span>Create Free Account</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
 
     if (!title.trim() || !author.trim() || !content.trim()) {
-      alert('Please fill in all required fields: Title, Author, and Content.');
+      setFormError('Please fill in all required fields: Title, Author, and Content.');
       return;
     }
 
@@ -71,7 +111,14 @@ function PostForm({ onSubmit, editingPost, onCancelEdit, isSubmitting }) {
         )}
       </div>
 
-      <form onSubmit={handleSubmit}>
+      {formError && (
+        <div className="auth-error-banner mb-3" role="alert">
+          <i className="bi bi-exclamation-circle-fill flex-shrink-0"></i>
+          <span>{formError}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} noValidate>
         <div className="mb-3">
           <label className="form-label-simple">Title *</label>
           <input

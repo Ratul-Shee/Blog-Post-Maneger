@@ -5,6 +5,7 @@ require('dotenv').config();
 
 const connectDB = require('../backend/db/db');
 const postRoutes = require('../backend/routes/postRoutes');
+const authRoutes = require('../backend/routes/authRoutes');
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use(async (req, res, next) => {
   next();
 });
 
+app.use('/api/auth', authRoutes);
 app.use('/api/posts', postRoutes);
 
 app.get('/api', (req, res) => {
